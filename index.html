@@ -166,31 +166,32 @@ const originalFrame = document.getElementById("originalFrame");
       resultCanvas.height
     );
 
-    // 撮影写真を右側に配置する
-    const photoWidth = resultCanvas.width * 0.40;
-    const photoHeight = resultCanvas.height * 0.72;
-
-    const scale = Math.min(
-      photoWidth / preview.naturalWidth,
-      photoHeight / preview.naturalHeight
-    );
-
-    const w = preview.naturalWidth * scale;
-    const h = preview.naturalHeight * scale;
+// 撮影写真を右側に配置する
+const photoWidth = resultCanvas.width * 0.40;
+const photoHeight = resultCanvas.height * 0.72;
 
 const x = resultCanvas.width * 0.57;
 const y = (resultCanvas.height - photoHeight) / 2;
 
+// 写真の縦横比を維持する
 const scale = Math.min(
-  photoWidth / preview.width,
-  photoHeight / preview.height
+  photoWidth / preview.naturalWidth,
+  photoHeight / preview.naturalHeight
 );
 
-const drawWidth = preview.width * scale;
-const drawHeight = preview.height * scale;
+const drawWidth = preview.naturalWidth * scale;
+const drawHeight = preview.naturalHeight * scale;
 
 const drawX = x + (photoWidth - drawWidth) / 2;
 const drawY = y + (photoHeight - drawHeight) / 2;
+
+ctx.drawImage(
+  preview,
+  drawX,
+  drawY,
+  drawWidth,
+  drawHeight
+);
 
 ctx.drawImage(
   preview,
