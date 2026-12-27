@@ -181,8 +181,24 @@ const originalFrame = document.getElementById("originalFrame");
 const x = resultCanvas.width * 0.57;
 const y = (resultCanvas.height - photoHeight) / 2;
 
-    ctx.drawImage(preview, x, y, photoWidth, photoHeight);
+const scale = Math.min(
+  photoWidth / preview.width,
+  photoHeight / preview.height
+);
 
+const drawWidth = preview.width * scale;
+const drawHeight = preview.height * scale;
+
+const drawX = x + (photoWidth - drawWidth) / 2;
+const drawY = y + (photoHeight - drawHeight) / 2;
+
+ctx.drawImage(
+  preview,
+  drawX,
+  drawY,
+  drawWidth,
+  drawHeight
+);
 resultCanvas.style.display = "block";
 message.textContent = "合成できました！";
 
