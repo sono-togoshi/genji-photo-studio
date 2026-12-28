@@ -1,11 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>源氏物語フォトスタジオ</title>
-
+<title>図書館フォトスタジオ｜源氏物語</title>
 <style>
 * {
   box-sizing: border-box;
@@ -15,11 +13,11 @@ body {
   margin: 0;
   background: #f5efe3;
   font-family: sans-serif;
+  text-align: center;
+  color: #5b4328;
 }
 
 h1 {
-  text-align: center;
-  color: #65452f;
   font-size: 24px;
   padding: 16px 8px;
   margin: 0;
@@ -36,77 +34,136 @@ h1 {
   width: 100%;
   height: auto;
 }
+
+.btn {
+  padding: 12px 20px;
+  font-size: 16px;
+  margin: 6px;
+  border: 1px solid #8a6934;
+  background: #fffaf0;
+  color: #5b4328;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.btn.active {
+  background: #8a6934;
+  color: #fff;
+}
+
+#cameraWrapper {
+  position: relative;
+  display: none;
+  width: 100%;
+  max-width: 400px;
+  margin: 12px auto;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+#camera {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+#costumeGuide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+#photoPreview {
+  display: none;
+  width: 100%;
+  max-width: 400px;
+  margin: 12px auto;
+}
+
+#resultCanvas {
+  display: none;
+  width: 100%;
+  max-width: 1000px;
+  height: auto;
+  margin: 12px auto;
+}
 </style>
 </head>
 
 <body>
 
-<h1>源氏物語フォトスタジオ</h1>
+<h1>図書館フォトスタジオ｜源氏物語</h1>
 
 <div class="studio" id="originalFrame">
-  <img
-src="genji-background.png"
-    alt="源氏物語鈴虫の背景"
-  >
+  <img id="bgImage" src="genji-background.png" alt="源氏物語風の背景">
 </div>
 
-
-<h2 style="text-align:center;color:#65452f;">写真を撮影しよう</h2>
-
-<div id="cameraArea" style="text-align:center;padding:10px;">
-  <button id="startCamera"
-    style="padding:12px 20px;font-size:16px;">
-    カメラを起動
-  </button>
-
+<div id="cameraArea" style="padding:10px;">
+  <h2>① 装束を選ぼう</h2>
   <div>
-    <video id="camera" autoplay playsinline muted
-      style="display:none;width:100%;max-width:400px;margin:12px auto;">
-    </video>
+    <button class="btn active" data-costume="costume-junihitoe.png">十二単（姫）</button>
+    <button class="btn" data-costume="costume-sokutai.png">束帯（殿）</button>
   </div>
 
-  <button id="takePhoto"
-    style="display:none;padding:12px 20px;font-size:16px;">
-    写真を撮る
-  </button>
+  <h2>② 写真を撮影しよう</h2>
+  <button id="startCamera" class="btn">カメラを起動</button>
+
+  <div id="cameraWrapper">
+    <video id="camera" autoplay playsinline muted></video>
+    <img id="costumeGuide" src="costume-junihitoe.png" alt="装束ガイド">
+  </div>
+
+  <div>
+    <button id="takePhoto" class="btn" style="display:none;">写真を撮る</button>
+  </div>
 
   <canvas id="photoCanvas" style="display:none;"></canvas>
+  <img id="photoPreview" alt="撮影した写真">
 
-  <img id="photoPreview"
-    style="display:none;width:100%;max-width:400px;margin:12px auto;"
-    alt="撮影した写真">
+  <div>
+    <button id="composePhoto" class="btn" style="display:none;">
+      背景・装束と合成する
+    </button>
+  </div>
 
-
-<button id="composePhoto"
-  style="display:none;padding:12px 20px;font-size:16px;margin:10px;">
-  背景と写真を合成する
-</button>
-
-<p id="cameraMessage"></p>
-
+  <p id="cameraMessage"></p>
 </div>
 
 <div style="width:100%;overflow:hidden;">
-  <canvas id="resultCanvas"
-    style="display:none;width:100%;height:auto;margin:12px auto;">
-  </canvas>
+  <canvas id="resultCanvas"></canvas>
 </div>
 
 <script>
 (() => {
+  const costumeButtons = document.querySelectorAll("[data-costume]");
+  const costumeGuide = document.getElementById("costumeGuide");
   const startButton = document.getElementById("startCamera");
   const takeButton = document.getElementById("takePhoto");
+  const cameraWrapper = document.getElementById("cameraWrapper");
   const video = document.getElementById("camera");
   const canvas = document.getElementById("photoCanvas");
   const preview = document.getElementById("photoPreview");
-
-const composeButton = document.getElementById("composePhoto");
-const resultCanvas = document.getElementById("resultCanvas");
-const originalFrame = document.getElementById("originalFrame");
-  
+  const composeButton = document.getElementById("composePhoto");
+  const resultCanvas = document.getElementById("resultCanvas");
+  const originalFrame = document.getElementById("originalFrame");
+  const bgImage = document.getElementById("bgImage");
   const message = document.getElementById("cameraMessage");
 
   let cameraStream = null;
+  let selectedCostumeSrc = "costume-junihitoe.png";
+
+  costumeButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      costumeButtons.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedCostumeSrc = btn.dataset.costume;
+      costumeGuide.src = selectedCostumeSrc;
+    });
+  });
 
   startButton.addEventListener("click", async () => {
     try {
@@ -116,10 +173,11 @@ const originalFrame = document.getElementById("originalFrame");
       });
 
       video.srcObject = cameraStream;
-      video.style.display = "block";
+      cameraWrapper.style.display = "block";
       takeButton.style.display = "inline-block";
       preview.style.display = "none";
-      message.textContent = "カメラが起動しました。";
+      composeButton.style.display = "none";
+      message.textContent = "装束の枠に顔を合わせて撮影してください。";
     } catch (error) {
       message.textContent =
         "カメラを起動できませんでした。カメラの使用を許可してください。";
@@ -136,82 +194,53 @@ const originalFrame = document.getElementById("originalFrame");
     preview.src = canvas.toDataURL("image/png");
     preview.style.display = "block";
     composeButton.style.display = "inline-block";
-    message.textContent = "撮影できました！";
+    message.textContent = "撮影できました！合成ボタンを押してください。";
 
     cameraStream.getTracks().forEach(track => track.stop());
     video.srcObject = null;
-    video.style.display = "none";
+    cameraWrapper.style.display = "none";
     takeButton.style.display = "none";
   });
 
-
   composeButton.addEventListener("click", () => {
-    const background = document.querySelector(".studio img");
-
-    if (!background.complete || !background.naturalWidth) {
+    if (!bgImage.complete || !bgImage.naturalWidth) {
       message.textContent = "背景画像を読み込めませんでした。";
       return;
     }
 
-    const ctx = resultCanvas.getContext("2d");
+    const costumeImg = new Image();
+    costumeImg.src = selectedCostumeSrc;
 
-    resultCanvas.width = background.naturalWidth;
-    resultCanvas.height = background.naturalHeight;
+    costumeImg.onload = () => {
+      const ctx = resultCanvas.getContext("2d");
+      resultCanvas.width = bgImage.naturalWidth;
+      resultCanvas.height = bgImage.naturalHeight;
 
-    // 背景画像を描く
-    ctx.drawImage(
-      background,
-      0, 0,
-      resultCanvas.width,
-      resultCanvas.height
-    );
+      // ① 一番下：金雲付きの源氏物語背景
+      ctx.drawImage(bgImage, 0, 0, resultCanvas.width, resultCanvas.height);
 
-// 撮影写真を右側に配置する
-const photoWidth = resultCanvas.width * 0.40;
-const photoHeight = resultCanvas.height * 0.72;
+      // ② 真ん中・③ 一番上：右側の金雲エリアに顔写真と装束を重ねる
+      const slotW = resultCanvas.width * 0.36;
+      const slotH = resultCanvas.height * 0.82;
+      const slotX = resultCanvas.width * 0.58;
+      const slotY = (resultCanvas.height - slotH) / 2;
 
-const x = resultCanvas.width * 0.57;
-const y = (resultCanvas.height - photoHeight) / 2;
+      ctx.drawImage(preview, slotX, slotY, slotW, slotH);
+      ctx.drawImage(costumeImg, slotX, slotY, slotW, slotH);
 
-// 写真の縦横比を維持する
-const scale = Math.min(
-  photoWidth / preview.naturalWidth,
-  photoHeight / preview.naturalHeight
-);
+      resultCanvas.style.display = "block";
+      message.textContent = "合成できました！";
+      originalFrame.style.display = "none";
+      document.getElementById("cameraArea").style.display = "none";
+      document.querySelector("h1").style.display = "none";
+    };
 
-const drawWidth = preview.naturalWidth * scale;
-const drawHeight = preview.naturalHeight * scale;
-
-const drawX = x + (photoWidth - drawWidth) / 2;
-const drawY = y + (photoHeight - drawHeight) / 2;
-
-ctx.drawImage(
-  preview,
-  drawX,
-  drawY,
-  drawWidth,
-  drawHeight
-);
-
-ctx.drawImage(
-  preview,
-  drawX,
-  drawY,
-  drawWidth,
-  drawHeight
-);
-resultCanvas.style.display = "block";
-message.textContent = "合成できました！";
-
-originalFrame.style.display = "none";
-document.getElementById("cameraArea").style.display = "none";
-document.querySelector("h1").style.display = "none";
-    
+    costumeImg.onerror = () => {
+      message.textContent = "装束画像を読み込めませんでした。ファイル名を確認してください。";
+    };
   });
-
-  
 })();
 </script>
-  
+
 </body>
 </html>
